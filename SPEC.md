@@ -93,3 +93,18 @@ Optional AI layer (off by default): a pluggable `ContinuityAnalyzer` interface w
 - At the end of each phase, update README.md with what's done, how to build, and known gaps.
 
 Start with Phase 1. First show me your plan and folder structure, then implement it.
+
+---
+
+## Decisions log
+Agreed changes and clarifications. Each entry is recorded here before the code changes.
+
+| Date | Phase | Decision |
+|---|---|---|
+| 2026-12-01 | 1 | Application ID `app.novelassistant` (debug builds: `app.novelassistant.debug`, so both can be installed side by side). Approved by owner. |
+| 2026-12-01 | 1 | `minSdk` 26 (Android 8.0), `targetSdk` 36, `compileSdk` 37 (required by current Compose libraries). minSdk was proposed and not objected to. |
+| 2026-12-01 | 1 | IDs are random UUID strings; timestamps are epoch milliseconds. This lets backup/import merge projects without ID clashes. |
+| 2026-12-01 | 1 | Prose lives only in `scene.content_md`. Chapter word count = sum of its scenes' counts (derived, never stored). |
+| 2026-12-01 | 1 | `shared` has an `android` target and a `jvm("desktop")` target from Phase 1, so tests run fast on the JVM and Phase 10 reuses it. Shared Compose UI lives in `shared` too; the app modules stay thin shells. |
+| 2026-12-01 | 1 | Revision, milestone and issue tables are added in the phases that use them, via numbered SQLDelight migrations (`N.sqm`). Every released schema version is snapshotted as `databases/N.db` and verified in CI. |
+| 2026-12-01 | 1 | R8/minification stays off until a phase that can test it on a device (see README known gaps). |

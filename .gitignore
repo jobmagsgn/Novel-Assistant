@@ -1,0 +1,19 @@
+# Build
+.gradle/
+build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing material — NEVER commit
+*.jks
+*.keystore
+*.p12
+*.b64
+keystore.properties
+signing.properties

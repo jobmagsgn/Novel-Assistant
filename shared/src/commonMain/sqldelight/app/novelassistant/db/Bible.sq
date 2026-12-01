@@ -1,0 +1,118 @@
+-- Story Bible: characters, locations, items, lore/rules.
+
+CREATE TABLE bible_entity (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,              -- CHARACTER | LOCATION | ITEM | LORE
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX bible_entity_project ON bible_entity(project_id, type, name);
+
+CREATE TABLE entity_alias (
+    entity_id TEXT NOT NULL REFERENCES bible_entity(id) ON DELETE CASCADE,
+    alias TEXT NOT NULL,
+    PRIMARY KEY (entity_id, alias)
+);
+CREATE INDEX entity_alias_lookup ON entity_alias(alias);
+
+-- Typed facts, optionally valid only for a chapter range ("status = dead as of Ch 12").
+CREATE TABLE entity_attribute (
+    id TEXT NOT NULL PRIMARY KEY,
+    entity_id TEXT NOT NULL REFERENCES bible_entity(id) ON DELETE CASCADE,
+    attr_key TEXT NOT NULL,
+    value_type TEXT NOT NULL,        -- TEXT | NUMBER | DATE | BOOLEAN
+    attr_value TEXT NOT NULL,
+    valid_from_chapter_id TEXT REFERENCES chapter(id) ON DELETE SET NULL,
+    valid_until_chapter_id TEXT REFERENCES chapter(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX entity_attribute_entity ON entity_attribute(entity_id, attr_key);
+
+CREATE TABLE entity_relationship (
+    id TEXT NOT NULL PRIMARY KEY,
+    from_entity_id TEXT NOT NULL REFERENCES bible_entity(id) ON DELETE CASCADE,
+    to_entity_id TEXT NOT NULL REFERENCES bible_entity(id) ON DELETE CASCADE,
+    relation_type TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX entity_relationship_from ON entity_relationship(from_entity_id);
+CREATE INDEX entity_relationship_to ON entity_relationship(to_entity_id);
+
+CREATE TABLE entity_appearance (
+    entity_id TEXT NOT NULL REFERENCES bible_entity(id) ON DELETE CASCADE,
+    chapter_id TEXT NOT NULL REFERENCES chapter(id) ON DELETE CASCADE,
+    scene_id TEXT REFERENCES scene(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,            -- MANUAL | DETECTED
+    UNIQUE (entity_id, chapter_id, scene_id)
+);
+CREATE INDEX entity_appearance_chapter ON entity_appearance(chapter_id);
+
+-- Entities ------------------------------------------------------------
+selectEntitiesByProject:
+SELECT * FROM bible_entity WHERE project_id = ? ORDER BY type, name COLLATE NOCASE;
+
+selectEntitiesByType:
+SELECT * FROM bible_entity WHERE project_id = ? AND type = ? ORDER BY name COLLATE NOCASE;
+
+selectEntityById:
+SELECT * FROM bible_entity WHERE id = ?;
+
+insertEntity:
+INSERT INTO bible_entity(id, project_id, type, name, description, notes, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateEntity:
+UPDATE bible_entity SET type = ?, name = ?, description = ?, notes = ?, updated_at = ? WHERE id = ?;
+
+deleteEntity:
+DELETE FROM bible_entity WHERE id = ?;
+
+-- Aliases -------------------------------------------------------------
+selectAliases:
+SELECT alias FROM entity_alias WHERE entity_id = ? ORDER BY alias;
+
+insertAlias:
+INSERT OR IGNORE INTO entity_alias(entity_id, alias) VALUES (?, ?);
+
+deleteAlias:
+DELETE FROM entity_alias WHERE entity_id = ? AND alias = ?;
+
+-- Attributes ----------------------------------------------------------
+selectAttributes:
+SELECT * FROM entity_attribute WHERE entity_id = ? ORDER BY attr_key;
+
+insertAttribute:
+INSERT INTO entity_attribute(id, entity_id, attr_key, value_type, attr_value, valid_from_chapter_id, valid_until_chapter_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateAttribute:
+UPDATE entity_attribute SET attr_key = ?, value_type = ?, attr_value = ?, valid_from_chapter_id = ?, valid_until_chapter_id = ?, updated_at = ?
+WHERE id = ?;
+
+deleteAttribute:
+DELETE FROM entity_attribute WHERE id = ?;
+
+-- Relationships -------------------------------------------------------
+selectRelationships:
+SELECT * FROM entity_relationship WHERE from_entity_id = ?1 OR to_entity_id = ?1;
+
+insertRelationship:
+INSERT INTO entity_relationship(id, from_entity_id, to_entity_id, relation_type, notes) VALUES (?, ?, ?, ?, ?);
+
+deleteRelationship:
+DELETE FROM entity_relationship WHERE id = ?;
+
+-- Appearances ---------------------------------------------------------
+selectAppearances:
+SELECT * FROM entity_appearance WHERE entity_id = ?;
+
+insertAppearance:
+INSERT OR IGNORE INTO entity_appearance(entity_id, chapter_id, scene_id, source) VALUES (?, ?, ?, ?);
+
+deleteAppearance:
+DELETE FROM entity_appearance WHERE entity_id = ? AND chapter_id = ? AND scene_id IS ?;

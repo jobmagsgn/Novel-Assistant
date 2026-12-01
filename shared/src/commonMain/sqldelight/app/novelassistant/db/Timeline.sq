@@ -1,0 +1,46 @@
+-- In-story chronology. sort_key orders events in story time; story_time_label is free text ("Day 3, dawn").
+CREATE TABLE timeline_event (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    story_time_label TEXT NOT NULL DEFAULT '',
+    sort_key INTEGER NOT NULL,
+    chapter_id TEXT REFERENCES chapter(id) ON DELETE SET NULL,
+    scene_id TEXT REFERENCES scene(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX timeline_event_project ON timeline_event(project_id, sort_key);
+
+CREATE TABLE timeline_event_entity (
+    event_id TEXT NOT NULL REFERENCES timeline_event(id) ON DELETE CASCADE,
+    entity_id TEXT NOT NULL REFERENCES bible_entity(id) ON DELETE CASCADE,
+    PRIMARY KEY (event_id, entity_id)
+);
+
+selectByProject:
+SELECT * FROM timeline_event WHERE project_id = ? ORDER BY sort_key;
+
+selectById:
+SELECT * FROM timeline_event WHERE id = ?;
+
+insert:
+INSERT INTO timeline_event(id, project_id, title, description, story_time_label, sort_key, chapter_id, scene_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE timeline_event SET title = ?, description = ?, story_time_label = ?, sort_key = ?, chapter_id = ?, scene_id = ?, updated_at = ?
+WHERE id = ?;
+
+delete:
+DELETE FROM timeline_event WHERE id = ?;
+
+selectEntityIds:
+SELECT entity_id FROM timeline_event_entity WHERE event_id = ?;
+
+linkEntity:
+INSERT OR IGNORE INTO timeline_event_entity(event_id, entity_id) VALUES (?, ?);
+
+unlinkEntity:
+DELETE FROM timeline_event_entity WHERE event_id = ? AND entity_id = ?;

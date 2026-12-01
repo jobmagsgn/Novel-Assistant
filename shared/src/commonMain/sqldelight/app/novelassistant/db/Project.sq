@@ -1,0 +1,35 @@
+-- A novel. Root of everything; deleting a project cascades to all its content.
+CREATE TABLE project (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    genre TEXT,
+    premise TEXT,
+    target_word_count INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+selectAllWithWordCount:
+SELECT p.*,
+       COALESCE((SELECT SUM(s.word_count)
+                 FROM scene s JOIN chapter c ON s.chapter_id = c.id
+                 WHERE c.project_id = p.id), 0) AS word_count
+FROM project p
+ORDER BY p.updated_at DESC;
+
+selectById:
+SELECT * FROM project WHERE id = ?;
+
+insert:
+INSERT INTO project(id, title, genre, premise, target_word_count, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE project SET title = ?, genre = ?, premise = ?, target_word_count = ?, updated_at = ?
+WHERE id = ?;
+
+touch:
+UPDATE project SET updated_at = ? WHERE id = ?;
+
+delete:
+DELETE FROM project WHERE id = ?;

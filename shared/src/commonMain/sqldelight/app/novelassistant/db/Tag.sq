@@ -1,0 +1,49 @@
+-- Free-form tags, scoped per project, attachable to chapters and scenes.
+CREATE TABLE tag (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    UNIQUE(project_id, name)
+);
+
+CREATE TABLE chapter_tag (
+    chapter_id TEXT NOT NULL REFERENCES chapter(id) ON DELETE CASCADE,
+    tag_id TEXT NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+    PRIMARY KEY (chapter_id, tag_id)
+);
+
+CREATE TABLE scene_tag (
+    scene_id TEXT NOT NULL REFERENCES scene(id) ON DELETE CASCADE,
+    tag_id TEXT NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+    PRIMARY KEY (scene_id, tag_id)
+);
+
+selectByProject:
+SELECT * FROM tag WHERE project_id = ? ORDER BY name;
+
+selectByName:
+SELECT * FROM tag WHERE project_id = ? AND name = ?;
+
+insert:
+INSERT INTO tag(id, project_id, name) VALUES (?, ?, ?);
+
+delete:
+DELETE FROM tag WHERE id = ?;
+
+selectForChapter:
+SELECT t.* FROM tag t JOIN chapter_tag ct ON ct.tag_id = t.id WHERE ct.chapter_id = ? ORDER BY t.name;
+
+selectForScene:
+SELECT t.* FROM tag t JOIN scene_tag st ON st.tag_id = t.id WHERE st.scene_id = ? ORDER BY t.name;
+
+attachToChapter:
+INSERT OR IGNORE INTO chapter_tag(chapter_id, tag_id) VALUES (?, ?);
+
+detachFromChapter:
+DELETE FROM chapter_tag WHERE chapter_id = ? AND tag_id = ?;
+
+attachToScene:
+INSERT OR IGNORE INTO scene_tag(scene_id, tag_id) VALUES (?, ?);
+
+detachFromScene:
+DELETE FROM scene_tag WHERE scene_id = ? AND tag_id = ?;

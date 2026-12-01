@@ -1,0 +1,116 @@
+-- Project → Part (optional) → Chapter → Scene. Scene text is the only place prose lives (Markdown).
+
+CREATE TABLE part (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    synopsis TEXT NOT NULL DEFAULT '',
+    order_index INTEGER NOT NULL
+);
+CREATE INDEX part_project ON part(project_id, order_index);
+
+CREATE TABLE chapter (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    part_id TEXT REFERENCES part(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    synopsis TEXT NOT NULL DEFAULT '',
+    pov_character_id TEXT REFERENCES bible_entity(id) ON DELETE SET NULL,
+    status TEXT NOT NULL DEFAULT 'IDEA',
+    notes TEXT NOT NULL DEFAULT '',
+    order_index INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX chapter_project ON chapter(project_id, order_index);
+
+CREATE TABLE scene (
+    id TEXT NOT NULL PRIMARY KEY,
+    chapter_id TEXT NOT NULL REFERENCES chapter(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    synopsis TEXT NOT NULL DEFAULT '',
+    pov_character_id TEXT REFERENCES bible_entity(id) ON DELETE SET NULL,
+    status TEXT NOT NULL DEFAULT 'IDEA',
+    notes TEXT NOT NULL DEFAULT '',
+    order_index INTEGER NOT NULL,
+    content_md TEXT NOT NULL DEFAULT '',
+    word_count INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX scene_chapter ON scene(chapter_id, order_index);
+
+-- Parts ---------------------------------------------------------------
+selectPartsByProject:
+SELECT * FROM part WHERE project_id = ? ORDER BY order_index;
+
+insertPart:
+INSERT INTO part(id, project_id, title, synopsis, order_index) VALUES (?, ?, ?, ?, ?);
+
+updatePart:
+UPDATE part SET title = ?, synopsis = ? WHERE id = ?;
+
+setPartOrder:
+UPDATE part SET order_index = ? WHERE id = ?;
+
+deletePart:
+DELETE FROM part WHERE id = ?;
+
+nextPartIndex:
+SELECT COALESCE(MAX(order_index) + 1, 0) FROM part WHERE project_id = ?;
+
+-- Chapters ------------------------------------------------------------
+selectChaptersByProject:
+SELECT c.*, COALESCE((SELECT SUM(s.word_count) FROM scene s WHERE s.chapter_id = c.id), 0) AS word_count
+FROM chapter c WHERE c.project_id = ? ORDER BY c.order_index;
+
+selectChapterById:
+SELECT c.*, COALESCE((SELECT SUM(s.word_count) FROM scene s WHERE s.chapter_id = c.id), 0) AS word_count
+FROM chapter c WHERE c.id = ?;
+
+insertChapter:
+INSERT INTO chapter(id, project_id, part_id, title, synopsis, pov_character_id, status, notes, order_index, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateChapter:
+UPDATE chapter SET part_id = ?, title = ?, synopsis = ?, pov_character_id = ?, status = ?, notes = ?, updated_at = ?
+WHERE id = ?;
+
+setChapterOrder:
+UPDATE chapter SET order_index = ? WHERE id = ?;
+
+deleteChapter:
+DELETE FROM chapter WHERE id = ?;
+
+nextChapterIndex:
+SELECT COALESCE(MAX(order_index) + 1, 0) FROM chapter WHERE project_id = ?;
+
+-- Scenes --------------------------------------------------------------
+selectScenesByChapter:
+SELECT * FROM scene WHERE chapter_id = ? ORDER BY order_index;
+
+selectSceneById:
+SELECT * FROM scene WHERE id = ?;
+
+insertScene:
+INSERT INTO scene(id, chapter_id, title, synopsis, pov_character_id, status, notes, order_index, content_md, word_count, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateSceneMeta:
+UPDATE scene SET title = ?, synopsis = ?, pov_character_id = ?, status = ?, notes = ?, updated_at = ?
+WHERE id = ?;
+
+updateSceneContent:
+UPDATE scene SET content_md = ?, word_count = ?, updated_at = ? WHERE id = ?;
+
+moveScene:
+UPDATE scene SET chapter_id = ?, order_index = ? WHERE id = ?;
+
+deleteScene:
+DELETE FROM scene WHERE id = ?;
+
+nextSceneIndex:
+SELECT COALESCE(MAX(order_index) + 1, 0) FROM scene WHERE chapter_id = ?;
+
+projectIdForChapter:
+SELECT project_id FROM chapter WHERE id = ?;
